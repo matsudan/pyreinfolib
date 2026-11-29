@@ -93,6 +93,7 @@ XIT001 では `year` と、`area`・`city`・`station` のいずれか1つ以上
 | 土砂災害警戒区域 | `get_sediment_disaster_alert_areas` | XKT029 | 11〜15 | — |
 | 都市計画道路 | `get_city_planning_roads` | XKT030 | 11〜15 | — |
 | 人口集中地区 | `get_densely_inhabited_districts` | XKT031 | 9〜15 | `administrative_area_code` |
+| 雨水出水（内水）浸水想定区域 | `get_expected_stormwater_flooding_inundation_areas` | XKT032 | 13〜15 | — |
 | 指定緊急避難場所 | `get_designated_emergency_evacuation_sites` | XGT001 | 11〜15 | — |
 | 災害履歴 | `get_disaster_history` | XST001 | 9〜15 | `disastertype_code` |
 | 特別注視区域 | `get_special_monitored_areas` | XNT001 | 11〜15 | — |

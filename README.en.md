@@ -93,6 +93,7 @@ Every method requires `z`, `x`, and `y`. XPT001 also requires `period_from` and 
 | Sediment disaster alert areas | `get_sediment_disaster_alert_areas` | XKT029 | 11–15 | — |
 | City planning roads | `get_city_planning_roads` | XKT030 | 11–15 | — |
 | Densely inhabited districts | `get_densely_inhabited_districts` | XKT031 | 9–15 | `administrative_area_code` |
+| Expected stormwater flooding inundation areas | `get_expected_stormwater_flooding_inundation_areas` | XKT032 | 13–15 | — |
 | Designated emergency evacuation sites | `get_designated_emergency_evacuation_sites` | XGT001 | 11–15 | — |
 | Disaster history | `get_disaster_history` | XST001 | 9–15 | `disastertype_code` |
 | Special monitored areas | `get_special_monitored_areas` | XNT001 | 11–15 | — |

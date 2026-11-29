@@ -1025,6 +1025,25 @@ class ExpectedTsunamiInundationProperties(TileProperties, total=False):
 ExpectedTsunamiInundationResponse = FeatureCollection[ExpectedTsunamiInundationProperties]
 
 
+class ExpectedStormwaterFloodingInundationAreasProperties(TileProperties, total=False):
+    """One feature's `properties` from XKT032, 国土数値情報（雨水出水（内水）浸水想定区域）API.
+
+    See https://www.reinfolib.mlit.go.jp/help/apiManual/xkt032/
+    """
+
+    A51_001: str  # 都道府県名
+    A51_002: str  # 都道府県コード
+    A51_003: str  # 市町村名
+    A51_004: str  # 市町村コード
+    A51_005: str  # 浸水深区分
+    target_year: int  # 対象年
+
+
+ExpectedStormwaterFloodingInundationAreasResponse = FeatureCollection[
+    ExpectedStormwaterFloodingInundationAreasProperties
+]
+
+
 class LiquefactionTendencyBasedOnTopographicalClassificationProperties(TileProperties, total=False):
     """One feature's `properties` from XKT025, 国土交通省都市局（地形区分に基づく液状化の発生傾向図）API.
 
