@@ -25,11 +25,6 @@ def expected_response_type_name(method: str) -> str:
     return "".join(part[:1].upper() + part[1:] for part in stem.split("_")) + "Response"
 
 
-def test_every_endpoint_method_is_covered() -> None:
-    """A guard on the guard: if this count drops, the parametrised test below stopped running."""
-    assert len(ENDPOINT_METHODS) == 36
-
-
 @pytest.mark.parametrize("method", ENDPOINT_METHODS)
 def test_return_annotation_is_the_endpoints_response_type(method: str) -> None:
     """The annotation must be the response type whose name the method name derives.

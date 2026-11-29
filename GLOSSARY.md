@@ -83,6 +83,7 @@
 | 洪水 | flood | 災害対策基本法2条1号 |
 | 高潮 | storm surge | 気象業務法17条・18条・24条、海洋基本法25条2項 |
 | 津波 | tsunami | 津波対策の推進に関する法律 |
+| 雨水出水 | stormwater flooding | [地図の英語ラベル](#個別の判断) |
 | 液状化 | liquefaction | 津波対策の推進に関する法律10条1項、住宅の品質確保の促進等に関する法律施行規則1条1項、東日本大震災復興特別区域法46条2項 |
 | 盛土 | embankment | 環境影響評価法施行令 別表、航空法施行規則77条1項 |
 | 大規模 | large scale | 文脈検索で複数条文 |
@@ -109,7 +110,9 @@
 
 **高潮** は `storm surge` です。建築基準法39条は `high tide` ですが、気象業務法と海洋基本法が `storm surge` を使い、気象用語としても標準です。
 
-**浸水想定区域**（XKT026〜028）には公定訳がありません。津波対策の推進に関する法律8条2項の `the expected tsunami inundation zone` に従い、`expected` + 災害名 + `inundation` + `area` として3本を統一しています。地図のラベルは `Potential` を使い、浸水を inundation と flood に訳し分けているため採りません。
+**浸水想定区域**（XKT026〜028、XKT032）には公定訳がありません。津波対策の推進に関する法律8条2項の `the expected tsunami inundation zone` に従い、`expected` + 災害名 + `inundation` + `area` として4本を統一しています。地図のラベルは `Potential` を使い、浸水を inundation と flood に訳し分けているため採りません。
+
+**雨水出水** は `stormwater flooding` です。地図のラベル `Potential inland flooding (stormwater flooding) inundation area` から取りました。ラベルは「雨水出水（内水）」の前後を入れ替えて訳しています。内水を `inland` とするのは、地図の 内水氾濫（`Inland water flood`）と XGT001 のタグ `inland_flooding_flag` が一致するためです。残る `stormwater flooding` が雨水出水にあたります。法令訳の部品（下水道法2条の 雨水 = `rainwater`、刑法119条などの 出水 = `flood`）からは `rainwater flood` を合成できます。ただ、典拠に訳語があるので合成はしません。
 
 **都市計画道路** は合成です。都市計画法の `city planning facility`、`city planning project` にならって `city planning` + `road`（11条1項1号の `roads`）としています。地図のラベルも一致します。
 

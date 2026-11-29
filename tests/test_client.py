@@ -62,6 +62,7 @@ TILE_ENDPOINTS: dict[str, tuple[str, dict[str, Any], range]] = {
     "get_expected_flood_inundation_areas_at_maximum_scale": ("XKT026", {}, range(14, 16)),
     "get_expected_storm_surge_inundation_areas": ("XKT027", {}, range(13, 16)),
     "get_expected_tsunami_inundation": ("XKT028", {}, range(14, 16)),
+    "get_expected_stormwater_flooding_inundation_areas": ("XKT032", {}, range(13, 16)),
     "get_sediment_disaster_alert_areas": ("XKT029", {}, range(11, 16)),
     "get_city_planning_roads": ("XKT030", {}, range(11, 16)),
     "get_densely_inhabited_districts": ("XKT031", {}, range(9, 16)),

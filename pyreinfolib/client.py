@@ -20,6 +20,7 @@ from pyreinfolib.types import (
     ElementarySchoolDistrictsResponse,
     ExpectedFloodInundationAreasAtMaximumScaleResponse,
     ExpectedStormSurgeInundationAreasResponse,
+    ExpectedStormwaterFloodingInundationAreasResponse,
     ExpectedTsunamiInundationResponse,
     FirePreventionDistrictsAndQuasiFirePreventionDistrictsResponse,
     HighLevelUseDistrictsResponse,
@@ -999,6 +1000,25 @@ class Client:
         :raises ValueError: If `z` is not between 14 and 15.
         """
         return self._get_tile("XKT028", z, x, y, zoom_levels=range(14, 16))
+
+    def get_expected_stormwater_flooding_inundation_areas(
+        self, z: int, x: int, y: int
+    ) -> ExpectedStormwaterFloodingInundationAreasResponse:
+        """Get expected stormwater flooding inundation areas (雨水出水（内水）浸水想定区域).
+
+        Where rainwater is expected to inundate under the largest rainfall that can be
+        envisaged, because sewers and other drainage cannot take it in or cannot discharge it
+        into a river or the sea. Covers the areas designated under the Flood Prevention Act and
+        the maps municipalities published before designation. A river overflowing its banks is
+        XKT026, not this.
+        See https://www.reinfolib.mlit.go.jp/help/apiManual/xkt032/ for details.
+        :param z: Zoom level (scale). 13 ~ 15 (detail)
+        :param x: x value of tile coordinates.
+        :param y: y value of tile coordinates.
+        :return: Expected stormwater flooding inundation areas. (Response format: GeoJson)
+        :raises ValueError: If `z` is not between 13 and 15.
+        """
+        return self._get_tile("XKT032", z, x, y, zoom_levels=range(13, 16))
 
     def get_liquefaction_tendency_based_on_topographical_classification(
         self, z: int, x: int, y: int
