@@ -1078,7 +1078,8 @@ class SedimentDisasterAlertAreasProperties(TileProperties, total=False):
     A33_005: str  # 区域名
     A33_006: str  # 所在地
     A33_007: str  # 公示日
-    A33_008: int  # 特別警戒未指定フラグ
+    # 整数型 in the manual, but some features send an empty string instead of a number.
+    A33_008: int | str  # 特別警戒未指定フラグ
 
 
 SedimentDisasterAlertAreasResponse = FeatureCollection[SedimentDisasterAlertAreasProperties]
