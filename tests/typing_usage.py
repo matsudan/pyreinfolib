@@ -377,6 +377,12 @@ def rejected_by_the_checker(client: Client) -> None:
     districts: UseDistrictsProperties = plan  # ty: ignore[invalid-assignment]
     _ = districts
 
+    # XKT029's 特別警戒未指定フラグ can arrive as an empty string, so it has to be narrowed before
+    # it is read as a number.
+    alert_area = client.get_sediment_disaster_alert_areas(z=11, x=1819, y=806)["features"][0]["properties"]
+    unspecified: int = alert_area["A33_008"]  # ty: ignore[invalid-assignment]
+    _ = unspecified
+
     # GeoJSON allows a null geometry, so a feature's geometry has to be checked before use.
     geometry = client.get_schools(z=13, x=7269, y=3235)["features"][0]["geometry"]
     _ = geometry["coordinates"]  # ty: ignore[not-subscriptable]
