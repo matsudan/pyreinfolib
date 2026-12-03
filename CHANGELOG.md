@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.11.0](https://github.com/matsudan/pyreinfolib/compare/v0.10.0...v0.11.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* `SedimentDisasterAlertAreasProperties["A33_008"]` is now `int | str`. Narrow it with `isinstance(value, int)` before using it as a number.
+
+### Bug Fixes
+
+* allow an empty string in XKT029's A33_008 ([#128](https://github.com/matsudan/pyreinfolib/issues/128)) ([25ce149](https://github.com/matsudan/pyreinfolib/commit/25ce1497a01447a584409aa248034e5f030ae8af))
+
 ## [0.10.0](https://github.com/matsudan/pyreinfolib/compare/v0.9.0...v0.10.0) (2026-11-29)
 
 
