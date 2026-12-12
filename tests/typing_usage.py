@@ -357,11 +357,11 @@ def rejected_by_the_checker(client: Client) -> None:
     # and `_ =` says so; `print` also drew a CodeQL clear-text-logging alert on the fields whose
     # names read as personal data, which several of these types have.
     record = client.get_real_estate_prices(year=2024, city="13109")["data"][0]
-    _ = record["TradePirce"]  # ty: ignore[invalid-key]
+    _ = record["TradePirce"]  # ty: ignore[invalid-typed-dict-key]
 
     # A key that belongs to a different endpoint. XIT001 spells the municipality code
     # `MunicipalityCode`; the tile endpoints spell it `administrativeAreaCode`.
-    _ = record["administrativeAreaCode"]  # ty: ignore[invalid-key]
+    _ = record["administrativeAreaCode"]  # ty: ignore[invalid-typed-dict-key]
 
     # XIT001 declares every field 文字列型, so the price arrives as a string. Treating it as a
     # number is the mistake `dict[str, Any]` used to allow through.
@@ -370,7 +370,7 @@ def rejected_by_the_checker(client: Client) -> None:
 
     # XKT015 used to send its yearly fields as 国土数値情報 attribute codes. It no longer does.
     station = client.get_number_of_passengers_per_station(z=14, x=14547, y=6462)["features"][0]["properties"]
-    _ = station["S12_009"]  # ty: ignore[invalid-key]
+    _ = station["S12_009"]  # ty: ignore[invalid-typed-dict-key]
 
     # Properties types are per endpoint, not shared, even where the field names overlap.
     plan = client.get_district_plans(z=11, x=1819, y=806)["features"][0]["properties"]
