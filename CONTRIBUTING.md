@@ -18,7 +18,7 @@ CI でも上記のコマンドを実行します。
 
 型情報を同梱しているため（[PEP 561](https://peps.python.org/pep-0561/)）、**型注釈は公開APIの一部**です。
 
-型チェッカーには [ty](https://github.com/astral-sh/ty) を使います。ty は pre-1.0 で、0.0.x のパッチリリース間でも診断を含む破壊的変更がありえます。そのため `pyproject.toml` で**バージョンを厳密に固定**しています。更新は Dependabot の PR で、差分を読んでから取り込んでください。
+型チェッカーには [ty](https://github.com/astral-sh/ty) を使います。ty の[バージョニング方針](https://docs.astral.sh/ty/reference/versioning/)では、マイナーリリースで新しい型エラーが報告されることがあります。パッチリリースはバグ修正に限られますが、見逃していたエラーを直せば診断は増えます。そのため `pyproject.toml` で**バージョンを厳密に固定**しています。更新は Dependabot の PR で、差分を読んでから取り込んでください。
 
 ### `tests/typing_usage.py`
 
