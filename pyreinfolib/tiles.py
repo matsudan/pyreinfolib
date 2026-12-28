@@ -118,33 +118,65 @@ def bounds(tile: Tile) -> Bounds:
     _check_zoom(z)
     n = 2**z
 
-    def lat_at(row: int) -> float:
-        return math.degrees(math.atan(math.sinh(math.pi * (1.0 - 2.0 * row / n))))
-
     return Bounds(
-        west=x / n * 360.0 - 180.0,
-        south=lat_at(y + 1),
-        east=(x + 1) / n * 360.0 - 180.0,
-        north=lat_at(y),
+        west=_lon_at(x, n),
+        south=_lat_at(y + 1, n),
+        east=_lon_at(x + 1, n),
+        north=_lat_at(y, n),
     )
 
 
-def _corner_tiles(west: float, south: float, east: float, north: float, z: int) -> tuple[Tile, Tile]:
+def _lon_at(column: int, n: int) -> float:
+    """The longitude of the western edge of `column`, in a grid `n` tiles wide."""
+    return column / n * 360.0 - 180.0
+
+
+def _lat_at(row: int, n: int) -> float:
+    """The latitude of the northern edge of `row`, in a grid `n` tiles high."""
+    return math.degrees(math.atan(math.sinh(math.pi * (1.0 - 2.0 * row / n))))
+
+
+def _corner_tiles(west: float, south: float, east: float, north: float, z: int) -> tuple[int, int, int, int]:
+    """Return the columns and rows of the covering tiles: `x` from, `y` from, `x` to, `y` to.
+
+    Inclusive at both ends, and as numbers rather than as `Tile`s, so that nothing is built
+    before `covering` yields it.
+    """
     if west > east:
         raise ValueError(f"`west` must not be east of `east`, got west={west}, east={east}.")
     if south > north:
         raise ValueError(f"`south` must not be north of `north`, got south={south}, north={north}.")
 
-    return (
-        containing(lon=west, lat=north, z=z),
-        containing(lon=east, lat=south, z=z),
-    )
+    top_left = containing(lon=west, lat=north, z=z)
+    bottom_right = containing(lon=east, lat=south, z=z)
+    n = 2**z
+    x0, y0, x1, y1 = top_left.x, top_left.y, bottom_right.x, bottom_right.y
+
+    # A tile that meets the box only along an edge does not overlap it, so it is stepped past.
+    # There are two ways to land on one. `containing` puts a point on an edge into the tile
+    # east or south of it, which is right for `west` and `north` but one too far for `east`
+    # and `south`. And a latitude taken from `bounds` does not always convert back to the row
+    # it came from: floating point can put it one row to either side. Comparing against the
+    # edges `bounds` itself reports settles both, with no tolerance to choose.
+    #
+    # `west` gets no such step because a longitude from `bounds` converts back to its own
+    # column. `test_a_tiles_own_bounds_yield_that_tile_only` would fail if that stopped holding.
+    #
+    # Never past the opposite corner, so a box with no width or no height still yields a tile.
+    if x0 < x1 and _lon_at(x1, n) >= east:
+        x1 -= 1
+    if y0 < y1 and _lat_at(y0 + 1, n) >= north:
+        y0 += 1
+    if y0 < y1 and _lat_at(y1, n) <= south:
+        y1 -= 1
+
+    return x0, y0, x1, y1
 
 
-def _tiles_between(top_left: Tile, bottom_right: Tile) -> Iterator[Tile]:
-    for y in range(top_left.y, bottom_right.y + 1):
-        for x in range(top_left.x, bottom_right.x + 1):
-            yield Tile(top_left.z, x, y)
+def _tiles_between(z: int, x0: int, y0: int, x1: int, y1: int) -> Iterator[Tile]:
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            yield Tile(z, x, y)
 
 
 def covering(*, west: float, south: float, east: float, north: float, z: int) -> Iterator[Tile]:
@@ -173,9 +205,9 @@ def covering(*, west: float, south: float, east: float, north: float, z: int) ->
     # the call the caller wrote. A generator body does not run until the first tile is asked
     # for, which would put the `ValueError` wherever the iteration happens to be -- inside a
     # worker, or in a loop whose `try` is there for the request rather than for the box.
-    top_left, bottom_right = _corner_tiles(west, south, east, north, z)
+    x0, y0, x1, y1 = _corner_tiles(west, south, east, north, z)
 
-    return _tiles_between(top_left, bottom_right)
+    return _tiles_between(z, x0, y0, x1, y1)
 
 
 def count_covering(*, west: float, south: float, east: float, north: float, z: int) -> int:
@@ -192,6 +224,6 @@ def count_covering(*, west: float, south: float, east: float, north: float, z: i
     :return: The number of covering tiles.
     :raises ValueError: If the box is inverted, or an edge is outside the projected world.
     """
-    top_left, bottom_right = _corner_tiles(west, south, east, north, z)
+    x0, y0, x1, y1 = _corner_tiles(west, south, east, north, z)
 
-    return (bottom_right.x - top_left.x + 1) * (bottom_right.y - top_left.y + 1)
+    return (x1 - x0 + 1) * (y1 - y0 + 1)
