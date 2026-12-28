@@ -215,6 +215,52 @@ class TestCovering:
             assert extent.west < east and extent.east > west, f"{tile} is outside in longitude"
             assert extent.south < north and extent.north > south, f"{tile} is outside in latitude"
 
+    def test_a_tiles_own_bounds_yield_that_tile_only(self):
+        """A tile's neighbours share an edge with it but no area, so they do not overlap it.
+
+        Checked as a property over the zoom levels the tile endpoints accept. `containing`
+        puts a point on an edge into the tile east or south of it, so the east and south edges
+        here would otherwise each add a row or column.
+        """
+        for name, lon, lat in JAPANESE_POINTS:
+            for z in range(9, 16):
+                tile = containing(lon=lon, lat=lat, z=z)
+                extent = bounds(tile)
+
+                assert list(covering(**extent._asdict(), z=z)) == [tile], f"{name} at z={z}"
+                assert count_covering(**extent._asdict(), z=z) == 1, f"{name} at z={z}"
+
+    def test_a_north_edge_that_converts_to_the_row_above_does_not_add_that_row(self):
+        """Floating point can put a latitude from `bounds` one row to either side of its own.
+
+        This tile's northern edge converts to row 12704 rather than 12705. None of the points
+        in `test_a_tiles_own_bounds_yield_that_tile_only` lands on such a tile.
+        """
+        tile = Tile(z=15, x=29099, y=12705)
+        extent = bounds(tile)
+        assert containing(lon=extent.west, lat=extent.north, z=tile.z).y == tile.y - 1
+
+        assert list(covering(**extent._asdict(), z=tile.z)) == [tile]
+
+    def test_the_tiles_under_a_tile_at_a_higher_zoom_are_covered_exactly(self):
+        """Four zoom levels down, a tile splits into 16 by 16, not 17 by 17."""
+        parent = Tile(z=11, x=1819, y=806)
+        extent = bounds(parent)
+
+        children = list(covering(**extent._asdict(), z=15))
+
+        assert len(children) == 256
+        assert {(child.x >> 4, child.y >> 4) for child in children} == {(parent.x, parent.y)}
+        assert count_covering(**extent._asdict(), z=15) == 256
+
+    def test_a_box_with_no_width_or_height_on_a_tile_corner_yields_one_tile(self):
+        """Stepping past an edge must not step past the opposite corner of the box."""
+        extent = bounds(Tile(z=15, x=29105, y=12903))
+        corner = {"west": extent.east, "south": extent.south, "east": extent.east, "north": extent.south}
+
+        assert len(list(covering(**corner, z=15))) == 1
+        assert count_covering(**corner, z=15) == 1
+
     @pytest.mark.parametrize("z", [11, 12, 13, 14, 15])
     def test_count_covering_agrees_with_what_covering_yields(self, z):
         box = {"west": 139.562, "south": 35.520, "east": 139.920, "north": 35.818}
