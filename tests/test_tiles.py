@@ -231,16 +231,29 @@ class TestCovering:
                 assert count_covering(**extent._asdict(), z=z) == 1, f"{name} at z={z}"
 
     def test_a_north_edge_that_converts_to_the_row_above_does_not_add_that_row(self):
-        """Floating point can put a latitude from `bounds` one row to either side of its own.
+        """Floating point can put a latitude from `bounds` one row north of its own.
 
-        This tile's northern edge converts to row 12704 rather than 12705. None of the points
-        in `test_a_tiles_own_bounds_yield_that_tile_only` lands on such a tile.
+        Which tiles do this depends on the platform's maths library, so one is searched for
+        rather than named: down one column through the rows Japan spans, at each zoom level
+        the tile endpoints accept.
         """
-        tile = Tile(z=15, x=29099, y=12705)
-        extent = bounds(tile)
-        assert containing(lon=extent.west, lat=extent.north, z=tile.z).y == tile.y - 1
 
-        assert list(covering(**extent._asdict(), z=tile.z)) == [tile]
+        def find_drifting_tile() -> Tile | None:
+            lon = README_POINT["lon"]
+            for z in range(9, 16):
+                x = containing(lon=lon, lat=README_POINT["lat"], z=z).x
+                top = containing(lon=lon, lat=45.6, z=z).y
+                bottom = containing(lon=lon, lat=24.0, z=z).y
+                for y in range(top, bottom + 1):
+                    extent = bounds(Tile(z, x, y))
+                    if containing(lon=extent.west, lat=extent.north, z=z).y == y - 1:
+                        return Tile(z, x, y)
+            return None
+
+        tile = find_drifting_tile()
+        assert tile is not None, "No tile to test with. Widen the search."
+
+        assert list(covering(**bounds(tile)._asdict(), z=tile.z)) == [tile]
 
     def test_the_tiles_under_a_tile_at_a_higher_zoom_are_covered_exactly(self):
         """Four zoom levels down, a tile splits into 16 by 16, not 17 by 17."""
