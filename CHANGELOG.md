@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/matsudan/pyreinfolib/compare/v0.11.0...v0.11.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* stop covering from yielding tiles that only touch the box ([#134](https://github.com/matsudan/pyreinfolib/issues/134)) ([e5b823e](https://github.com/matsudan/pyreinfolib/commit/e5b823ece3a16f5980212a58b81f20f5b6bd7078))
+
 ## [0.11.0](https://github.com/matsudan/pyreinfolib/compare/v0.10.0...v0.11.0) (2026-12-12)
 
 
