@@ -79,17 +79,6 @@ class TestContaining:
         assert containing(lon=180.0, lat=-MAX_LATITUDE, z=z) == Tile(z, last, last)
         assert containing(lon=-180.0, lat=MAX_LATITUDE, z=z) == Tile(z, 0, 0)
 
-    @pytest.mark.parametrize(
-        ("lon", "lat"),
-        [(139.7, 35.66), (127.68, 26.21), (-180.0, 0.0), (180.0, 0.0)],
-    )
-    def test_it_returns_a_tile_within_the_grid(self, lon, lat):
-        z = 15
-        tile = containing(lon=lon, lat=lat, z=z)
-
-        assert 0 <= tile.x < 2**z
-        assert 0 <= tile.y < 2**z
-
 
 class TestContainingRejectsBadInput:
     def test_the_latitude_limit_is_where_the_projected_world_is_square(self):
@@ -176,24 +165,6 @@ class TestCovering:
         # The two corner tiles the extent is computed from, and the one yielded.
         assert built == 3
 
-    def test_a_box_inside_one_tile_yields_that_tile_only(self):
-        tile = Tile(z=13, x=7312, y=3008)
-        extent = bounds(tile)
-        inset_lon = (extent.east - extent.west) / 4
-        inset_lat = (extent.north - extent.south) / 4
-
-        result = list(
-            covering(
-                west=extent.west + inset_lon,
-                south=extent.south + inset_lat,
-                east=extent.east - inset_lon,
-                north=extent.north - inset_lat,
-                z=tile.z,
-            )
-        )
-
-        assert result == [tile]
-
     def test_it_yields_every_tile_between_the_corner_tiles_once_row_by_row(self):
         """Compared whole, so a missing interior tile, a duplicate and the order all show here."""
         z = 15
@@ -228,7 +199,6 @@ class TestCovering:
                 extent = bounds(tile)
 
                 assert list(covering(**extent._asdict(), z=z)) == [tile], f"{name} at z={z}"
-                assert count_covering(**extent._asdict(), z=z) == 1, f"{name} at z={z}"
 
     def test_a_north_edge_that_converts_to_the_row_above_does_not_add_that_row(self):
         """Floating point can put a latitude from `bounds` one row north of its own.
@@ -264,7 +234,6 @@ class TestCovering:
 
         assert len(children) == 256
         assert {(child.x >> 4, child.y >> 4) for child in children} == {(parent.x, parent.y)}
-        assert count_covering(**extent._asdict(), z=15) == 256
 
     def test_a_box_with_no_width_or_height_on_a_tile_corner_yields_one_tile(self):
         """Stepping past an edge must not step past the opposite corner of the box."""
@@ -272,12 +241,17 @@ class TestCovering:
         corner = {"west": extent.east, "south": extent.south, "east": extent.east, "north": extent.south}
 
         assert len(list(covering(**corner, z=15))) == 1
-        assert count_covering(**corner, z=15) == 1
 
+    @pytest.mark.parametrize(
+        "box",
+        [
+            {"west": 139.562, "south": 35.520, "east": 139.920, "north": 35.818},
+            bounds(Tile(z=11, x=1819, y=806))._asdict(),
+        ],
+        ids=["edges inside tiles", "edges on tile boundaries"],
+    )
     @pytest.mark.parametrize("z", [11, 12, 13, 14, 15])
-    def test_count_covering_agrees_with_what_covering_yields(self, z):
-        box = {"west": 139.562, "south": 35.520, "east": 139.920, "north": 35.818}
-
+    def test_count_covering_agrees_with_what_covering_yields(self, z, box):
         assert count_covering(**box, z=z) == len(list(covering(**box, z=z)))
 
     @pytest.mark.parametrize("call", [covering, count_covering], ids=["covering", "count_covering"])

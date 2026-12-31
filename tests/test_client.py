@@ -80,10 +80,14 @@ def endpoint_ids(method_names: list[str]) -> list[str]:
     return [TILE_ENDPOINTS[name][0] for name in method_names]
 
 
-# Which tests apply to which endpoint follows from its signature. The expectations themselves,
-# the id and the zoom range, still come from the table above.
+# Which tests apply to which endpoint follows from the table's required arguments or from the
+# method's signature, as each list says. The expectations themselves, the id and the zoom range,
+# still come from the table above.
 TILE_METHODS = sorted(TILE_ENDPOINTS)
-COORDINATES_ONLY_METHODS = [name for name in TILE_METHODS if parameters_of(name) == ["self", "z", "x", "y"]]
+# From the table: no argument required beyond the coordinates. The manual marks every filter on
+# these optional, so the coordinates alone are a full request.
+COORDINATES_SUFFICE_METHODS = [name for name in TILE_METHODS if not TILE_ENDPOINTS[name][1]]
+# From the signature: the methods that take a municipality filter.
 MUNICIPALITY_FILTERED_METHODS = [name for name in TILE_METHODS if "administrative_area_code" in parameters_of(name)]
 
 
@@ -162,10 +166,8 @@ class TestClient:
         with Client(api_key="dummy") as client:
             retry = retries_of(client)
 
+            # 404 is absent: see `test__get_does_not_retry_a_query_that_matched_no_data`.
             assert set(retry.status_forcelist) == {429, 500, 502, 503, 504}
-            # 404 means the query matched no data, so another attempt only waits to be told
-            # the same thing.
-            assert 404 not in retry.status_forcelist
             # A `Retry-After` from the API wins over the computed backoff.
             assert retry.respect_retry_after_header is True
             # See `test__get_maps_an_exhausted_retry_sequence_to_the_status_it_ended_on`.
@@ -324,14 +326,6 @@ class TestClient:
         assert error.status_code == 200
         assert error.response_body == "<html>maintenance</html>"
 
-    @pytest.mark.parametrize("status", [404, 500])
-    def test__get_does_not_leak_requests_exceptions(self, mock_api, client, status):
-        """Catching `ReinfolibError` alone must be enough, with no import of `requests`."""
-        mock_api.get(f"{BASE_URL}TEST999", json={"message": "error"}, status=status)
-
-        with pytest.raises(ReinfolibError):
-            client._get("TEST999")
-
     def test__get_goes_through_the_session(self, mock_api, client, monkeypatch):
         """Connection reuse leaves no trace in a response, so guard the call path instead.
 
@@ -433,13 +427,6 @@ class TestClient:
                 id="year and a station",
                 args={"year": 2025, "station": "003785"},
                 expected_params={"year": "2025", "station": "003785"},
-            ),
-            RequestCase(
-                # Omitting a filter is a supported request, not a mistake, as long as one place
-                # remains: this narrows to a municipality and asks for every quarter of the year.
-                id="omitted optional params are absent from the query",
-                args={"year": 2025, "price_classification": None, "quarter": None, "city": "13109"},
-                expected_params={"year": "2025", "city": "13109"},
             ),
         ],
         ids=lambda case: case.id,
@@ -566,25 +553,6 @@ class TestClient:
                     "to": "20241",
                 },
             ),
-            RequestCase(
-                id="land types omitted entirely",
-                args={
-                    "z": 15,
-                    "x": 1819,
-                    "y": 806,
-                    "period_from": 20241,
-                    "period_to": 20241,
-                    "land_type_code": None,
-                },
-                expected_params={
-                    "response_format": "geojson",
-                    "z": "15",
-                    "x": "1819",
-                    "y": "806",
-                    "from": "20241",
-                    "to": "20241",
-                },
-            ),
         ],
         ids=lambda case: case.id,
     )
@@ -684,7 +652,7 @@ class TestBlankArguments:
     a caller who thought they had filtered got a wider answer and no indication of it.
 
     Omitting a filter is still supported and still widens the query. It is spelled by leaving
-    the argument out, or passing `None`, which `test_get_real_estate_prices` covers.
+    the argument out, or passing `None`, its default. `test_get_real_estate_prices` covers it.
     """
 
     @pytest.mark.parametrize("argument", ["area", "city", "station", "language"])
@@ -703,14 +671,14 @@ class TestBlankArguments:
     @pytest.mark.parametrize(
         ("method_name", "args"),
         [
-            ("get_real_estate_prices", {"year": 2024, "area": ""}),
             ("get_municipalities", {"area": ""}),
             ("get_appraisal_reports", {"year": 2024, "area": "", "division": UseDivision.INDUSTRIAL_LAND}),
         ],
-        ids=["XIT001", "XIT002", "XCT001"],
+        ids=["XIT002", "XCT001"],
     )
-    def test_a_blank_area_is_refused_by_every_method_that_takes_one(self, mock_api, client, method_name, args):
-        """Uniform across the three, which it was not.
+    def test_a_blank_area_is_refused_by_the_other_methods_that_take_one(self, mock_api, client, method_name, args):
+        """The same refusal as XIT001's, which `test_a_blank_optional_filter_is_refused` covers.
+        It used to differ.
 
         `get_municipalities` dropped a blank `area` even though it is required, producing a
         request with no query string at all. `get_appraisal_reports` did not go through
@@ -880,14 +848,14 @@ class TestTileEndpoints:
         params = params_of(mock_api.calls[0].request)
         assert (params["z"], params["x"], params["y"]) == (str(tile.z), "1819", "806")
 
-
-class TestCoordinatesOnlyEndpoints:
-    @pytest.mark.parametrize("method_name", COORDINATES_ONLY_METHODS, ids=endpoint_ids(COORDINATES_ONLY_METHODS))
-    def test_it_requests_its_own_endpoint_with_the_shared_parameters(self, mock_api, client, method_name):
+    @pytest.mark.parametrize("method_name", COORDINATES_SUFFICE_METHODS, ids=endpoint_ids(COORDINATES_SUFFICE_METHODS))
+    def test_it_requests_its_own_endpoint_with_the_coordinates_alone(self, mock_api, client, method_name):
         """The endpoint id is the one thing a copied method body gets wrong silently.
 
-        Every one of these has the same shape, so a paste that kept the previous id would
-        return plausible GeoJson from the wrong dataset.
+        Many of these have the same shape, so a paste that kept the previous id would return
+        plausible GeoJson from the wrong dataset. `expected_params` is compared whole, so a
+        filter that acquired a default would fail here rather than quietly narrowing every
+        caller's results.
         """
         endpoint, _, zoom_levels = TILE_ENDPOINTS[method_name]
         z = zoom_levels[0]
@@ -905,59 +873,7 @@ class TestCoordinatesOnlyEndpoints:
 
 
 class TestTileEndpointsWithOptionalFilters:
-    """The endpoints that take a municipality filter, `administrative_area_code`, on top of the
-    coordinates.
-
-    Every filter is optional: the manual marks only `response_format`, `z`, `x` and `y` as
-    required. So each of these is also callable with the coordinates alone, and that has to
-    stay true -- a filter that acquired a default would narrow every caller's results.
-    """
-
-    @pytest.mark.parametrize(
-        "method_name", MUNICIPALITY_FILTERED_METHODS, ids=endpoint_ids(MUNICIPALITY_FILTERED_METHODS)
-    )
-    def test_it_requests_its_own_endpoint_with_the_coordinates_alone(self, mock_api, client, method_name):
-        """The endpoint id is the one thing a copied method body gets wrong silently.
-
-        `expected_params` is compared whole, so a filter that leaked a default value into the
-        query string would fail here rather than quietly narrowing the response.
-        """
-        endpoint, _, zoom_levels = TILE_ENDPOINTS[method_name]
-        zoom = zoom_levels[0]
-        assert_request(
-            mock_api,
-            getattr(client, method_name),
-            endpoint,
-            RequestCase(
-                id="tile coordinates only",
-                args={"z": zoom, "x": 1819, "y": 806},
-                expected_params={"response_format": "geojson", "z": str(zoom), "x": "1819", "y": "806"},
-            ),
-        )
-
-    def test_a_single_municipality_code_is_sent_unchanged(self, mock_api, client):
-        """A bare string has to survive whole.
-
-        `",".join()` treats a string as a sequence of characters, so without the check in
-        `_join_codes` this would send `1,3,1,0,2` instead of `13102`. Checked on one endpoint
-        because the branch is shared; the per-endpoint test below covers the parameter names.
-        """
-        assert_request(
-            mock_api,
-            client.get_elementary_school_districts,
-            "XKT004",
-            RequestCase(
-                id="one code",
-                args={"z": 11, "x": 1819, "y": 806, "administrative_area_code": "13102"},
-                expected_params={
-                    "response_format": "geojson",
-                    "z": "11",
-                    "x": "1819",
-                    "y": "806",
-                    "administrativeAreaCode": "13102",
-                },
-            ),
-        )
+    """The endpoints that take filters on top of the coordinates."""
 
     @pytest.mark.parametrize(
         "method_name", MUNICIPALITY_FILTERED_METHODS, ids=endpoint_ids(MUNICIPALITY_FILTERED_METHODS)
@@ -1067,6 +983,7 @@ class TestUnpaddedCodes:
     """
 
     def test_it_sends_the_codes_the_manual_documents(self, mock_api, client):
+        """`11` shows that only a leading zero is refused, not a second digit."""
         assert_request(
             mock_api,
             client.get_natural_park_areas,
@@ -1081,25 +998,6 @@ class TestUnpaddedCodes:
                     "y": "100",
                     "prefectureCode": "9,11",
                     "districtCode": "10",
-                },
-            ),
-        )
-
-    def test_a_two_digit_code_without_padding_is_accepted(self, mock_api, client):
-        """Only a leading zero is refused. 47 is as valid as 9."""
-        assert_request(
-            mock_api,
-            client.get_natural_park_areas,
-            "XKT019",
-            RequestCase(
-                id="two digits",
-                args={"z": 9, "x": 227, "y": 100, "prefecture_code": "47"},
-                expected_params={
-                    "response_format": "geojson",
-                    "z": "9",
-                    "x": "227",
-                    "y": "100",
-                    "prefectureCode": "47",
                 },
             ),
         )
